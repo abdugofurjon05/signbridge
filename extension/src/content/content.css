@@ -22,3 +22,10 @@
   color: #9fd3ff;
 }
 #signbridge-overlay .sb-sign.sb-final { color: #c8f7c5; }
+#signbridge-overlay .sb-hint { margin-top: 4px; font-size: 15px; color: #ffd27a; }
+#signbridge-badge {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 2147483647;
+  padding: 6px 14px; border-radius: 999px; background: rgba(26, 127, 55, 0.92); color: #fff;
+  font: 600 15px/1.2 system-ui, sans-serif; pointer-events: none;
+}
+#signbridge-badge[hidden] { display: none; }

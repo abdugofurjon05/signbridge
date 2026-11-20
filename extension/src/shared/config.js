@@ -7,7 +7,6 @@ export const DEFAULT_SETTINGS = {
   sttLanguage: 'english', // whisper language name, or 'auto'
   sentenceLanguage: 'English',
   useFace: true,          // face landmarks (better accuracy, slower)
-  signFps: 20,            // frames per second sent to the sign model
 };
 
 export const MEETING_URL = /^https:\/\/(meet\.google\.com|([a-z0-9-]+\.)*zoom\.us)\//;

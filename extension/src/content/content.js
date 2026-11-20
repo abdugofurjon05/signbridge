@@ -13,7 +13,17 @@ const speechPartial = document.createElement('div');
 speechPartial.className = 'sb-line sb-partial';
 const signLine = document.createElement('div');
 signLine.className = 'sb-line sb-sign';
-root.append(speechFinal, speechPartial, signLine);
+const hintLine = document.createElement('div');
+hintLine.className = 'sb-line sb-hint';
+root.append(speechFinal, speechPartial, signLine, hintLine);
+
+// small "✋ signing…" badge: tells the deaf user the camera sees their hands (only on their screen)
+const badge = document.createElement('div');
+badge.id = 'signbridge-badge';
+badge.hidden = true;
+badge.textContent = '✋ signing…';
+document.documentElement.appendChild(badge);
+let hintTimer = null;
 document.documentElement.appendChild(root);
 
 const history = [];
@@ -37,7 +47,15 @@ function onSpeech(text, final) {
   show();
 }
 
+function onHint(text) {
+  hintLine.textContent = text;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { hintLine.textContent = ''; }, 3000);
+  show();
+}
+
 function onSign(text, final) {
+  hintLine.textContent = '';
   signLine.textContent = `🤟 ${text}`;
   signLine.classList.toggle('sb-final', !!final);
   toPage({ type: 'SIGN_CAPTION', text, final });
@@ -48,8 +66,12 @@ chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type !== MSG.CAPTION) return;
   if (msg.kind === 'speech') onSpeech(msg.text, msg.final);
   else if (msg.kind === 'sign') onSign(msg.text, msg.final);
+  else if (msg.kind === 'hint') onHint(msg.text);
+  else if (msg.kind === 'state') badge.hidden = msg.text !== 'signing';
   else if (msg.kind === 'clear') {
     root.hidden = true;
+    badge.hidden = true;
+    hintLine.textContent = '';
     speechFinal.textContent = speechPartial.textContent = signLine.textContent = '';
     history.length = 0;
     toPage({ type: 'CLEAR' });

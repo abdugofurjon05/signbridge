@@ -6,11 +6,20 @@ import { Segmenter, resample } from './segmenter.js';
 
 const url = (p) => chrome.runtime.getURL(p);
 
-async function createWithFallback(Cls, vision, options) {
+const delegates = {}; // which device each MediaPipe model really uses (shown in the stats)
+let preferred = 'GPU'; // set per recognizer (see constructor)
+async function createWithFallback(Cls, vision, options, name) {
+  if (preferred === 'CPU') {
+    delegates[name] = 'CPU';
+    return Cls.createFromOptions(vision, { ...options, baseOptions: { ...options.baseOptions, delegate: 'CPU' } });
+  }
   try {
-    return await Cls.createFromOptions(vision, { ...options, baseOptions: { ...options.baseOptions, delegate: 'GPU' } });
+    const m = await Cls.createFromOptions(vision, { ...options, baseOptions: { ...options.baseOptions, delegate: 'GPU' } });
+    delegates[name] = 'GPU';
+    return m;
   } catch (e) {
-    console.warn(`[SignBridge] ${Cls.name} GPU failed, using CPU`, e);
+    console.warn(`[SignBridge] ${name} landmarker GPU failed, using CPU`, e);
+    delegates[name] = 'CPU';
     return Cls.createFromOptions(vision, { ...options, baseOptions: { ...options.baseOptions, delegate: 'CPU' } });
   }
 }
@@ -22,7 +31,8 @@ export class SignRecognizer {
    * @param {(p:{label:string, confidence:number, top:Array}) => void} [o.onPrediction] every segment (debug)
    * @param {boolean} [o.useFace]
    */
-  constructor({ onWord, onPrediction, useFace = true }) {
+  constructor({ onWord, onPrediction, useFace = true, delegate = 'GPU' }) {
+    this.delegate = delegate;
     this.onWord = onWord;
     this.onPrediction = onPrediction;
     this.useFace = useFace;
@@ -45,19 +55,20 @@ export class SignRecognizer {
 
     // 2) MediaPipe landmark models (same .task files as the Python training pipeline)
     onStatus('Loading MediaPipe...');
+    preferred = this.delegate;
     const vision = await FilesetResolver.forVisionTasks(url('mediapipe/wasm'));
     const common = { runningMode: 'VIDEO' };
     this.hand = await createWithFallback(HandLandmarker, vision, {
       ...common, numHands: 2,
       baseOptions: { modelAssetPath: url('mediapipe/models/hand_landmarker.task') },
-    });
+    }, 'hand');
     this.pose = await createWithFallback(PoseLandmarker, vision, {
       ...common, baseOptions: { modelAssetPath: url('mediapipe/models/pose_landmarker_lite.task') },
-    });
+    }, 'pose');
     if (this.useFace) {
       this.face = await createWithFallback(FaceLandmarker, vision, {
         ...common, numFaces: 1, baseOptions: { modelAssetPath: url('mediapipe/models/face_landmarker.task') },
-      });
+      }, 'face');
     }
     onStatus('Sign recognition ready');
   }
@@ -84,6 +95,9 @@ export class SignRecognizer {
   }
 
   get signing() { return this.segmenter.state === 'active'; }
+
+  /** e.g. "hand GPU, pose GPU" */
+  get devices() { return Object.entries(delegates).map(([k, v]) => `${k} ${v}`).join(', '); }
 
   /** Classify a sign that is still in progress (e.g. a video file ended while the hands were up). */
   async flush() {

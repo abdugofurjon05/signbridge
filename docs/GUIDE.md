@@ -113,6 +113,10 @@ Two laptops in the same Google Meet. Laptop 1 = deaf user (extension). Laptop 2 
 4. Zoom: join **from the browser** (app.zoom.us/wc), not the desktop app. Repeat 2–3.
 5. Write down both delays (stopwatch) for the presentation.
 
+Speed check: while running, the popup status shows `signs N fps, M ms/frame, lag L ms`. Healthy is
+≥ 20 fps and lag < 100 ms (on the dev laptop: 24 fps with Whisper running at the same time). A green
+"✋ signing…" badge at the top of the Meet page means the camera sees your hands; "not sure (X?), please
+sign again" means a sign was cut out but rejected.
 Logs: `chrome://extensions` → SignBridge → "service worker" / "offscreen.html" links.
 After code changes: `npm run build` → reload icon on the extension card → reload the Meet tab.
 

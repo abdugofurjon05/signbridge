@@ -79,10 +79,18 @@ class SignPipeline {
 
     this.recognizer = new SignRecognizer({
       useFace: settings.useFace,
+      delegate: settings.mpDelegate || 'GPU',
       onWord: ({ label }) => {
         this.words.push(label);
         this.lastWordAt = performance.now();
         caption('sign', `${this.words.join(' ')} …`, false);
+      },
+      // a sign was cut out but rejected: tell ONLY the deaf user (overlay), so they can sign it again
+      onPrediction: (p) => {
+        const accepted = p.confidence >= this.recognizer.cfg.confidence_threshold && p.label !== this.recognizer.cfg.none_label;
+        if (accepted) return;
+        const guess = p.top.find((t) => t.label !== this.recognizer.cfg.none_label);
+        caption('hint', guess && guess.p > 0.15 ? `not sure (${guess.label}?), please sign again` : 'not recognised, please sign again', false);
       },
     });
     await this.recognizer.init((t) => status(t, { sign: t }));
@@ -92,11 +100,27 @@ class SignPipeline {
       audio: false,
     });
     const track = this.stream.getVideoTracks()[0];
-    const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
-    const minGap = 1000 / (settings.signFps || 20);
-    let last = 0;
+    // maxBufferSize 1: if a frame takes long, older frames are dropped, so we never fall behind the camera
+    const reader = new MediaStreamTrackProcessor({ track, maxBufferSize: 1 }).readable.getReader();
+    // optional cap on the processing rate. Compared with a tolerance on the CAMERA timestamps:
+    // a strict "now - last < 1000/fps" check silently threw away every 2nd frame of a 30 fps camera.
+    const minGap = 1000 / 30 - 8; // at most ~30 fps (a stored old "signFps" setting is ignored on purpose)
+    let lastTs = -Infinity;
+    let wasSigning = false;
+    this.directFrames = settings.directFrames !== false;
     this.sentenceTimer = setInterval(() => this.maybeFinishSentence(), 250);
     status('Running', { running: true });
+
+    // ---- speed statistics (every 2 s): processed fps, ms per frame, how old frames are when processed
+    const st = { n: 0, ms: 0, lag: 0, t0: performance.now(), base: Infinity };
+    this.statsTimer = setInterval(() => {
+      const dt = (performance.now() - st.t0) / 1000;
+      const s = { fps: +(st.n / dt).toFixed(1), msPerFrame: st.n ? Math.round(st.ms / st.n) : 0,
+        lagMs: st.n ? Math.round(st.lag / st.n) : 0, devices: this.recognizer.devices };
+      chrome.runtime.sendMessage({ target: 'stats', type: 'SIGN_STATS', stats: s }).catch(() => {});
+      status(`Running · signs ${s.fps} fps, ${s.msPerFrame} ms/frame, lag ${s.lagMs} ms`, { signStats: s });
+      Object.assign(st, { n: 0, ms: 0, lag: 0, t0: performance.now() });
+    }, 2000);
 
     // Read frames independently of rendering (offscreen pages are never visible).
     (async () => {
@@ -104,13 +128,30 @@ class SignPipeline {
         const { value: frame, done } = await reader.read();
         if (done) break;
         const now = performance.now();
-        if (now - last < minGap) { frame.close(); continue; }
-        last = now;
+        const ts = frame.timestamp / 1000;
+        if (ts - lastTs < minGap) { frame.close(); continue; }
+        lastTs = ts;
+        // frame age: capture timestamp (µs) vs now, relative to the smallest offset seen
+        const off = now - frame.timestamp / 1000;
+        st.base = Math.min(st.base, off);
         try {
-          const bmp = await createImageBitmap(frame);
-          frame.close();
-          await this.recognizer.processFrame(bmp, now);
-          bmp.close();
+          if (this.directFrames) {
+            // MediaPipe reads the VideoFrame directly (no extra copy); falls back to a bitmap copy if unsupported
+            try { await this.recognizer.processFrame(frame, now); } catch (e) {
+              console.warn('[SignBridge] VideoFrame input failed, using ImageBitmap', e);
+              this.directFrames = false;
+            } finally { frame.close(); }
+          } else {
+            const bmp = await createImageBitmap(frame);
+            frame.close();
+            await this.recognizer.processFrame(bmp, now);
+            bmp.close();
+          }
+          st.n++; st.ms += performance.now() - now; st.lag += off - st.base;
+          if (this.recognizer.signing !== wasSigning) {   // show "signing…" to the deaf user
+            wasSigning = this.recognizer.signing;
+            caption('state', wasSigning ? 'signing' : 'idle', false);
+          }
         } catch (e) {
           try { frame.close(); } catch { /* already closed */ }
           console.error('[SignBridge] frame error', e);
@@ -133,6 +174,7 @@ class SignPipeline {
   stop() {
     this.running = false;
     clearInterval(this.sentenceTimer);
+    clearInterval(this.statsTimer);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.recognizer?.close();
   }
