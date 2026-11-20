@@ -1,0 +1,45 @@
+# One label per line. Use the SAME spelling everywhere (recording, label_map, extension).
+# 40 ASL signs useful in a video call + _none (non-signs and signs we do not know).
+# THINK replaced AGAIN, because in ASL AGAIN and REPEAT are the same sign (ASL Citizen gloss AGAIN -> our REPEAT).
+# QUESTION was replaced by DEAF: ASL Citizen has no QUESTION clips, and DEAF matters for this project.
+_none
+HELLO
+GOODBYE
+YES
+NO
+PLEASE
+THANK-YOU
+SORRY
+OK
+HELP
+WAIT
+THINK
+UNDERSTAND
+NOT-UNDERSTAND
+KNOW
+DONT-KNOW
+WHAT
+WHERE
+WHEN
+WHO
+WHY
+HOW
+ME
+YOU
+WE
+NAME
+WORK
+MEETING
+TIME
+TODAY
+TOMORROW
+YESTERDAY
+GOOD
+BAD
+WANT
+NEED
+FINISH
+LATER
+DEAF
+SLOW
+REPEAT

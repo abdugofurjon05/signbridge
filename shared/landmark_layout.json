@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "description": "Single source of truth for the landmark layout used by BOTH the Python training code and the Chrome extension. If you change this file you must re-extract data and retrain.",
+  "num_frames": 48,
+  "groups": [
+    {
+      "name": "left_hand",
+      "source": "hand",
+      "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    },
+    {
+      "name": "right_hand",
+      "source": "hand",
+      "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    },
+    {
+      "name": "pose",
+      "source": "pose",
+      "indices": [0, 11, 12, 13, 14, 15, 16]
+    },
+    {
+      "name": "face",
+      "source": "face",
+      "indices": [
+        61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291,
+        185, 40, 39, 37, 0, 267, 269, 270, 409,
+        70, 63, 105, 66, 107,
+        300, 293, 334, 296, 336
+      ]
+    }
+  ],
+  "pose_mirror_pairs": [[11, 12], [13, 14], [15, 16]],
+  "face_mirror_pairs": [
+    [61, 291], [146, 375], [91, 321], [181, 405], [84, 314],
+    [185, 409], [40, 270], [39, 269], [37, 267],
+    [70, 300], [63, 293], [105, 334], [66, 296], [107, 336]
+  ],
+  "pose_left_wrist": 15,
+  "pose_right_wrist": 16,
+  "pose_left_shoulder": 11,
+  "pose_right_shoulder": 12,
+  "segmenter": {
+    "start_frames": 2,
+    "pre_roll": 2,
+    "end_gap_ms": 350,
+    "min_ms": 300,
+    "max_ms": 3500,
+    "min_frames": 6,
+    "trim_pad": 2
+  }
+}

@@ -1,0 +1,20 @@
+# data and training runs (large; reproducible with the scripts in ml/scripts)
+data/
+runs/
+ml/assets/
+ml/.venv/
+ml/aslcitizen_map_suggested.csv
+*.part
+
+# extension build output and downloaded models (too big for git; download_assets.py fetches them)
+extension/node_modules/
+extension/dist/
+extension/signbridge.zip
+extension/public/models/onnx-community/
+extension/public/mediapipe/
+# NOTE: extension/public/models/sign/ (OUR trained model, ~6 MB) IS committed
+
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

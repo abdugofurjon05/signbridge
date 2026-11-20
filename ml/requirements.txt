@@ -1,0 +1,13 @@
+# Python 3.11. With an NVIDIA GPU install the CUDA build of torch first (pytorch.org).
+torch>=2.2
+numpy>=1.24
+mediapipe==0.10.21
+opencv-python>=4.8
+pandas>=2.0
+pyarrow>=14
+onnx>=1.15
+onnxruntime>=1.17
+huggingface_hub>=0.23
+pose-format>=0.10      # reads the ASL Citizen .pose landmark files
+scikit-learn>=1.3      # classical baselines only (logistic regression, random forest)
+matplotlib>=3.7        # figures for the report
