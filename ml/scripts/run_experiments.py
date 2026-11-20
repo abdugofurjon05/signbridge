@@ -171,6 +171,7 @@ def summary():
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to cp1252 (table has ✔ and ±)
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
     ap.add_argument("--summary", action="store_true")
