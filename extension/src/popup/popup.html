@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>SignBridge</h1>
+    <p id="where" class="muted"></p>
+
+    <label><input type="checkbox" id="speech" /> Captions of what others say</label>
+    <label><input type="checkbox" id="sign" /> Recognise my signing</label>
+    <label class="indent"><input type="checkbox" id="burnIn" /> Show my sign captions in my video</label>
+
+    <label class="row">Speech language
+      <select id="sttLanguage">
+        <option value="english">English</option>
+        <option value="russian">Russian</option>
+        <option value="uzbek">Uzbek</option>
+        <option value="auto">Auto-detect</option>
+      </select>
+    </label>
+
+    <button id="toggle">Start</button>
+    <p id="status" class="muted"></p>
+    <p class="muted small"><a href="#" id="setup">Camera setup &amp; sign test page</a></p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

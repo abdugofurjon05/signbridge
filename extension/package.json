@@ -1,0 +1,20 @@
+{
+  "name": "signbridge-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension: sign language -> captions and speech -> captions for Google Meet and Zoom (web).",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "zip": "node build.mjs && cd dist && zip -qr ../signbridge.zip ."
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.7.0",
+    "@mediapipe/tasks-vision": "^0.10.20",
+    "onnxruntime-web": "^1.22.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

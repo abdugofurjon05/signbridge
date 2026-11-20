@@ -1,0 +1,24 @@
+#signbridge-overlay {
+  position: fixed;
+  left: 50%;
+  bottom: 110px;
+  transform: translateX(-50%);
+  z-index: 2147483647;
+  max-width: min(900px, 90vw);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font: 500 22px/1.35 system-ui, sans-serif;
+  pointer-events: none;
+  text-align: center;
+}
+#signbridge-overlay[hidden] { display: none; }
+#signbridge-overlay .sb-line:empty { display: none; }
+#signbridge-overlay .sb-partial { color: #bdbdbd; }
+#signbridge-overlay .sb-sign {
+  margin-top: 6px;
+  font-size: 17px;
+  color: #9fd3ff;
+}
+#signbridge-overlay .sb-sign.sb-final { color: #c8f7c5; }
