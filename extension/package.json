@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
-    "zip": "node build.mjs && cd dist && zip -qr ../signbridge.zip ."
+    "zip": "node build.mjs && cd dist && zip -qr ../signbridge.zip .",
+    "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "^3.7.0",

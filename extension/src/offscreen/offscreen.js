@@ -4,10 +4,11 @@
 import { MSG } from '../shared/config.js';
 import { SignRecognizer } from '../shared/sign-recognizer.js';
 import { SentenceBuilder } from '../shared/sentence-builder.js';
+import { formatSlot } from '../shared/candidates.js';
 
 const toBackground = (m) => chrome.runtime.sendMessage({ target: 'background', ...m }).catch(() => {});
 const status = (text, extra = {}) => toBackground({ type: MSG.STATUS, status: { text, ...extra } });
-const caption = (kind, text, final) => toBackground({ type: MSG.CAPTION, kind, text, final });
+const caption = (kind, text, final, extra = {}) => toBackground({ type: MSG.CAPTION, kind, text, final, ...extra });
 
 // ------------------------------------------------------------------ resampler
 class Resampler {
@@ -73,22 +74,21 @@ class SignPipeline {
     this.running = true;
     this.words = [];
     this.lastWordAt = 0;
-    this.sentences = new SentenceBuilder({ language: settings.sentenceLanguage });
+    this.sentences = new SentenceBuilder({ language: settings.sentenceLanguage, useLLM: !!settings.useLLM });
     const mode = await this.sentences.init();
     status(`Sentence builder: ${mode}`, { sentence: mode });
 
     this.recognizer = new SignRecognizer({
       useFace: settings.useFace,
       delegate: settings.mpDelegate || 'GPU',
-      onWord: ({ label }) => {
-        this.words.push(label);
+      onWord: ({ slot }) => {
+        this.words.push(slot);   // may hold 2-3 guesses: shown as GOOD/THANK-YOU? until the sentence decides
         this.lastWordAt = performance.now();
-        caption('sign', `${this.words.join(' ')} …`, false);
+        caption('sign', `${this.words.map(formatSlot).join(' ')} …`, false);
       },
       // a sign was cut out but rejected: tell ONLY the deaf user (overlay), so they can sign it again
       onPrediction: (p) => {
-        const accepted = p.confidence >= this.recognizer.cfg.confidence_threshold && p.label !== this.recognizer.cfg.none_label;
-        if (accepted) return;
+        if (p.slot) return; // accepted
         const guess = p.top.find((t) => t.label !== this.recognizer.cfg.none_label);
         caption('hint', guess && guess.p > 0.15 ? `not sure (${guess.label}?), please sign again` : 'not recognised, please sign again', false);
       },
@@ -165,10 +165,13 @@ class SignPipeline {
     // A pause of 2 s without new signs ends the sentence.
     if (!this.words.length || this.recognizer.signing) return;
     if (performance.now() - this.lastWordAt < 2000) return;
-    const glosses = this.words;
+    const slots = this.words;
     this.words = [];
-    const sentence = await this.sentences.build(glosses);
-    caption('sign', sentence, true);
+    const { text, glosses, unsure } = await this.sentences.build(slots);
+    // signs the sentence could not decide: only the deaf user sees this hint, so they can sign it again.
+    // Sent in the same message: a separate one could arrive first and be cleared by the caption.
+    const hint = unsure.length ? `not sure: ${unsure.map((a) => a.join(' or ')).join(', ')}. Sign again if it is wrong` : '';
+    caption('sign', text, true, { hint, glosses: glosses.join(' ') }); // glosses: shown to the deaf user only
   }
 
   stop() {

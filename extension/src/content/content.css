@@ -22,6 +22,7 @@
   color: #9fd3ff;
 }
 #signbridge-overlay .sb-sign.sb-final { color: #c8f7c5; }
+#signbridge-overlay .sb-gloss { margin-top: 2px; font: 13px/1.3 ui-monospace, monospace; color: #9e9e9e; }
 #signbridge-overlay .sb-hint { margin-top: 4px; font-size: 15px; color: #ffd27a; }
 #signbridge-badge {
   position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 2147483647;

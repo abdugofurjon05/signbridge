@@ -3,6 +3,7 @@ import { FilesetResolver, HandLandmarker, PoseLandmarker, FaceLandmarker } from 
 import * as ort from 'onnxruntime-web';
 import { assembleFrame, NUM_POINTS } from './landmarks.js';
 import { Segmenter, resample } from './segmenter.js';
+import { toSlot } from './candidates.js';
 
 const url = (p) => chrome.runtime.getURL(p);
 
@@ -27,8 +28,10 @@ async function createWithFallback(Cls, vision, options, name) {
 export class SignRecognizer {
   /**
    * @param {object} o
-   * @param {(w:{label:string, confidence:number, top:Array}) => void} o.onWord  accepted sign
-   * @param {(p:{label:string, confidence:number, top:Array}) => void} [o.onPrediction] every segment (debug)
+   * @param {(w:{label:string, confidence:number, top:Array, slot:object}) => void} o.onWord  accepted sign;
+   *        slot = {label, p, alts}: alts has 2-3 signs when the model hesitated (see candidates.js)
+   * @param {(p:{label:string, confidence:number, top:Array, slot:object|null}) => void} [o.onPrediction]
+   *        every segment (slot null = rejected)
    * @param {boolean} [o.useFace]
    */
   constructor({ onWord, onPrediction, useFace = true, delegate = 'GPU' }) {
@@ -120,10 +123,12 @@ export class SignRecognizer {
     const sum = exps.reduce((a, b) => a + b, 0);
     const probs = exps.map((e) => e / sum);
     const top = probs.map((p, i) => ({ label: this.cfg.labels[i], p }))
-      .sort((a, b) => b.p - a.p).slice(0, 3);
-    const best = { label: top[0].label, confidence: top[0].p, top, frames: frames.length };
+      .sort((a, b) => b.p - a.p).slice(0, 5);
+    const noneP = probs[this.cfg.labels.indexOf(this.cfg.none_label)] ?? 0;
+    const slot = toSlot(top, { threshold: this.cfg.confidence_threshold, noneLabel: this.cfg.none_label, noneP });
+    const best = { label: top[0].label, confidence: top[0].p, top, slot, frames: frames.length };
     this.onPrediction?.(best);
-    if (best.confidence >= this.cfg.confidence_threshold && best.label !== this.cfg.none_label) this.onWord?.(best);
+    if (slot) this.onWord?.(best);
   }
 
   close() {

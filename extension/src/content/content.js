@@ -13,9 +13,11 @@ const speechPartial = document.createElement('div');
 speechPartial.className = 'sb-line sb-partial';
 const signLine = document.createElement('div');
 signLine.className = 'sb-line sb-sign';
+const glossLine = document.createElement('div'); // "signed: ME GOOD" under the sentence, to catch a wrong rewrite
+glossLine.className = 'sb-line sb-gloss';
 const hintLine = document.createElement('div');
 hintLine.className = 'sb-line sb-hint';
-root.append(speechFinal, speechPartial, signLine, hintLine);
+root.append(speechFinal, speechPartial, signLine, glossLine, hintLine);
 
 // small "✋ signing…" badge: tells the deaf user the camera sees their hands (only on their screen)
 const badge = document.createElement('div');
@@ -47,15 +49,17 @@ function onSpeech(text, final) {
   show();
 }
 
-function onHint(text) {
+function onHint(text, ms = 3000) {
   hintLine.textContent = text;
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { hintLine.textContent = ''; }, 3000);
+  hintTimer = setTimeout(() => { hintLine.textContent = ''; }, ms);
   show();
 }
 
-function onSign(text, final) {
+function onSign(text, final, hint, glosses) {
   hintLine.textContent = '';
+  glossLine.textContent = final && glosses ? `signed: ${glosses}` : '';
+  if (hint) onHint(hint, 6000); // "not sure: GOOD or THANK-YOU" (deaf user only, never burnt into the video)
   signLine.textContent = `🤟 ${text}`;
   signLine.classList.toggle('sb-final', !!final);
   toPage({ type: 'SIGN_CAPTION', text, final });
@@ -65,14 +69,14 @@ function onSign(text, final) {
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type !== MSG.CAPTION) return;
   if (msg.kind === 'speech') onSpeech(msg.text, msg.final);
-  else if (msg.kind === 'sign') onSign(msg.text, msg.final);
+  else if (msg.kind === 'sign') onSign(msg.text, msg.final, msg.hint, msg.glosses);
   else if (msg.kind === 'hint') onHint(msg.text);
   else if (msg.kind === 'state') badge.hidden = msg.text !== 'signing';
   else if (msg.kind === 'clear') {
     root.hidden = true;
     badge.hidden = true;
     hintLine.textContent = '';
-    speechFinal.textContent = speechPartial.textContent = signLine.textContent = '';
+    speechFinal.textContent = speechPartial.textContent = signLine.textContent = glossLine.textContent = '';
     history.length = 0;
     toPage({ type: 'CLEAR' });
   }
