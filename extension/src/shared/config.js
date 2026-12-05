@@ -6,6 +6,8 @@ export const DEFAULT_SETTINGS = {
   sttModel: 'onnx-community/whisper-base',
   sttLanguage: 'english', // whisper language name, or 'auto'
   sentenceLanguage: 'English',
+  useLLM: false,          // Gemini Nano rewrites sentences: nicer English, but it can change the meaning,
+                          // and only strong PCs have it. Off = our rule-based builder (same on every PC).
   useFace: true,          // face landmarks (better accuracy, slower)
 };
 

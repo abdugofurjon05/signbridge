@@ -2,6 +2,9 @@
 // 1) Chrome's built-in Gemini Nano (Prompt API) if this computer supports it - free, on-device.
 // 2) Otherwise a simple rule-based fallback, so the extension always works.
 // Swap in your own model later by replacing build().
+// Each sign can come with alternatives (see candidates.js): the guess that forms a known phrase
+// wins; Gemini Nano is told about the alternatives and picks the one that fits the sentence.
+import { isUnsure } from './candidates.js';
 
 const QUESTION = new Set(['WHAT', 'WHERE', 'WHO', 'WHY', 'HOW', 'WHEN', 'WHICH', 'QUESTION']);
 
@@ -28,17 +31,66 @@ const TEMPLATES = [
   [['PLEASE', 'WAIT'], 'Please wait.'],
   [['SEE', 'YOU', 'LATER'], 'See you later.'],
   [['MEETING', 'FINISH'], 'The meeting is finished.'],
+  [['HOW', 'YOU'], 'How are you?'],
+  [['HELLO', 'HOW', 'YOU'], 'Hello, how are you?'],
+  [['ME', 'GOOD'], 'I am good.'],
+  [['ME', 'GOOD', 'THANK-YOU'], 'I am good, thank you.'],
+  [['GOOD', 'THANK-YOU'], 'Good, thank you.'],
+  [['ME', 'UNDERSTAND'], 'I understand.'],
+  [['YOU', 'UNDERSTAND'], 'Do you understand?'],
+  [['ME', 'DEAF'], 'I am deaf.'],
+  [['THANK-YOU', 'GOODBYE'], 'Thank you, goodbye.'],
+  [['MEETING', 'WHEN'], 'When is the meeting?'],
+  [['MEETING', 'TIME', 'WHAT'], 'What time is the meeting?'],
+  [['ME', 'NEED', 'TIME'], 'I need time.'],
+  [['WAIT', 'ME', 'THINK'], 'Wait, let me think.'],
 ];
+
+const dedup = (g) => g.filter((x, i) => i === 0 || x !== g[i - 1]);
+const sameSeq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+const matchTemplate = (glosses) => TEMPLATES.find(([pat]) => sameSeq(pat, dedup(glosses)));
+/** true if the rule-based builder has a fixed sentence for exactly these glosses */
+export const isKnownPhrase = (glosses) => !!matchTemplate(glosses.map((g) => g.toUpperCase()));
+
+const TEMPLATE_BONUS = 2.0;    // in log-probability: a known phrase beats a ~7x more likely single guess
+const MAX_COMBINATIONS = 729;  // 3 alternatives in 6 signs; longer unsure sentences keep the best guesses
+
+/**
+ * Choose one sign per slot. slots: strings, or {label, alts:[{label,p}]} from candidates.js.
+ * @returns {{glosses: string[], unsure: string[][]}} unsure = alternatives the context could not decide
+ */
+export function resolveSlots(slots) {
+  const choices = slots.map((s) => (typeof s === 'string' ? [{ label: s, p: 1 }]
+    : s.alts?.length ? s.alts : [{ label: s.label, p: 1 }]));
+  const best = choices.map((c) => c[0].label);
+  const total = choices.reduce((n, c) => n * c.length, 1);
+  const unsureOf = (matched) => (matched ? [] : slots.filter(isUnsure).map((s) => s.alts.map((a) => a.label)));
+  if (total === 1 || total > MAX_COMBINATIONS) return { glosses: best, unsure: unsureOf(false) };
+  let top = { score: -Infinity, glosses: best, matched: false };
+  let phrases = 0; // how many combinations form a known phrase
+  const walk = (i, picked, score) => {
+    if (i === choices.length) {
+      const matched = !!matchTemplate(picked);
+      if (matched) phrases++;
+      const s = score + (matched ? TEMPLATE_BONUS : 0);
+      if (s > top.score) top = { score: s, glosses: [...picked], matched };
+      return;
+    }
+    for (const c of choices[i]) { picked.push(c.label); walk(i + 1, picked, score + Math.log(Math.max(c.p, 1e-6))); picked.pop(); }
+  };
+  walk(0, [], 0);
+  // the context only decided if exactly ONE combination is a known phrase (ME UNDERSTAND vs
+  // ME NOT-UNDERSTAND are both phrases: then the model's probabilities chose, and it stays unsure)
+  return { glosses: top.glosses, unsure: unsureOf(top.matched && phrases === 1) };
+}
 
 /** Simple, predictable glosses -> English rules (used when Gemini Nano is not available). */
 export function ruleBasedSentence(glosses) {
   if (!glosses.length) return '';
-  const g = glosses.map((x) => x.toUpperCase());
   // drop immediate repeats (the same sign recognised twice)
-  const clean = g.filter((x, i) => i === 0 || x !== g[i - 1]);
-  for (const [pat, out] of TEMPLATES) {
-    if (pat.length === clean.length && pat.every((p, i) => p === clean[i])) return out;
-  }
+  const clean = dedup(glosses.map((x) => x.toUpperCase()));
+  const t = matchTemplate(clean);
+  if (t) return t[1];
   const isQuestion = clean.some((x) => QUESTION.has(x));
   let order = clean;
   // ASL often puts the question word at the END ("YOU WORK WHERE") -> move it to the front
@@ -78,6 +130,7 @@ export class SentenceBuilder {
           role: 'system',
           content: `You convert sign language glosses into one short, natural ${this.language} sentence. ` +
             'Glosses are in sign language word order, without tense or articles. Keep the meaning, do not add facts. ' +
+            'A gloss like GOOD|THANK-YOU means the recognizer was unsure between those signs: use the one that fits best. ' +
             'Reply with the sentence only.',
         }],
       });
@@ -88,15 +141,26 @@ export class SentenceBuilder {
     }
   }
 
-  async build(glosses) {
-    const fallback = ruleBasedSentence(glosses);
-    if (!this.session || glosses.length < 2) return fallback;
+  /**
+   * @param {Array<string|{label:string, alts:Array}>} slots recognised signs (with alternatives)
+   * @returns {Promise<{text:string, glosses:string[], unsure:string[][], by:'rules'|'gemini-nano'}>}
+   *   glosses = the signs chosen per slot, unsure = alternatives nobody could decide
+   */
+  async build(slots) {
+    const { glosses, unsure } = resolveSlots(slots);
+    const fallback = { text: ruleBasedSentence(glosses), glosses, unsure, by: 'rules' };
+    if (!this.session || slots.length < 2) return fallback;
+    // known phrase -> its chosen signs; otherwise show Gemini the alternatives (GOOD|THANK-YOU)
+    const words = unsure.length
+      ? slots.map((s, i) => (isUnsure(s) ? s.alts.map((a) => a.label).join('|') : glosses[i]))
+      : glosses;
     try {
       const s = await this.session.clone();
-      const reply = await withTimeout(s.prompt(`Glosses: ${glosses.join(' ')}`), 4000);
+      const reply = await withTimeout(s.prompt(`Glosses: ${words.join(' ')}`), 4000);
       s.destroy?.();
       const line = String(reply).trim().split('\n')[0];
-      return line || fallback;
+      // Gemini chose by context; we cannot tell which sign it picked, so keep the hint for the deaf user
+      return line ? { text: line, glosses, unsure, by: 'gemini-nano' } : fallback;
     } catch {
       return fallback;
     }

@@ -1,0 +1,33 @@
+glosses,known_phrase,references,rules,rules_exact_match,rules_meaning_ok,rules_grammatical,nano,nano_exact_match,nano_meaning_ok,nano_grammatical,note
+ME NOT-UNDERSTAND,true,I don't understand.,I don't understand.,true,yes,yes,I don't understand.,true,yes,yes,
+PLEASE REPEAT,true,Please repeat that. | Please repeat. | Please repeat it.,Please repeat that.,true,yes,yes,Please say that again.,false,yes,yes,
+PLEASE SLOW,true,Please slow down. | Please go slower.,Please slow down.,true,yes,yes,Please slow down.,true,yes,yes,
+YOU NAME WHAT,true,What is your name?,What is your name?,true,yes,yes,What is your name?,true,yes,yes,
+ME NEED HELP,true,I need help.,I need help.,true,yes,yes,I need assistance.,false,yes,yes,
+MEETING FINISH,true,The meeting is finished. | The meeting is over. | The meeting has finished.,The meeting is finished.,true,yes,yes,The meeting is finished.,true,yes,yes,
+HOW YOU,true,How are you?,How are you?,true,yes,yes,How are you?,true,yes,yes,
+WAIT PLEASE,true,"Please wait. | Wait, please.",Please wait.,true,yes,yes,Please wait.,true,yes,yes,
+ME DONT-KNOW,true,I don't know.,I don't know.,true,yes,yes,I don't know.,true,yes,yes,
+MEETING WHEN,true,When is the meeting?,When is the meeting?,true,yes,yes,When is the meeting?,true,yes,yes,
+MEETING TIME WHAT,true,What time is the meeting?,What time is the meeting?,true,yes,yes,What time is the meeting?,true,yes,yes,
+WAIT ME THINK,true,"Wait, let me think. | Wait, I'm thinking.","Wait, let me think.",true,yes,yes,I need a moment to consider.,false,yes,yes,
+HELLO ME DEAF,false,"Hello, I am deaf.",Hello I am deaf.,true,yes,yes,"Hi, I am deaf.",false,yes,yes,
+ME WORK TODAY,false,I work today. | I am working today.,I work today.,true,yes,yes,I work today.,true,yes,yes,
+MEETING TOMORROW,false,The meeting is tomorrow. | Meeting tomorrow.,Meeting tomorrow.,true,yes,yes,We're meeting tomorrow.,false,yes,yes,"Nano adds ""we"" that was not signed (counted as meaning kept: check)"
+YOU WORK WHERE,false,Where do you work?,Where do you work?,true,yes,yes,Where do you work?,true,yes,yes,
+WE MEETING TODAY,false,We have a meeting today. | We are meeting today. | Our meeting is today.,We meeting today.,false,yes,no,We are meeting today.,true,yes,yes,
+ME WANT HELP,false,I want help.,I want help.,true,yes,yes,I need assistance.,false,no,yes,"WANT changed to ""need"" (same output as ME NEED HELP)"
+YOU UNDERSTAND ME,false,Do you understand me? | You understand me?,You understand I.,false,yes,no,You understand me.,true,yes,yes,
+SORRY ME NOT-UNDERSTAND,false,"Sorry, I don't understand.",Sorry I don't understand.,true,yes,yes,"I'm sorry, I didn't understand.",false,yes,yes,
+THANK-YOU MEETING GOOD,false,"Thank you, the meeting was good. | Thank you, good meeting.",Thank you meeting good.,false,yes,no,Thank you for the good meeting.,false,yes,yes,
+WHO YOU,false,Who are you?,Who you?,false,yes,no,You are asking who.,false,no,yes,question turned into a statement
+WHY MEETING FINISH,false,Why is the meeting finished? | Why did the meeting finish? | Why is the meeting over?,Why meeting finished?,false,yes,no,Why did the meeting end?,false,yes,yes,
+ME THINK YES,false,I think so. | I think yes.,I think yes.,true,yes,yes,I believe so.,false,yes,yes,
+YESTERDAY MEETING BAD,false,Yesterday's meeting was bad. | The meeting yesterday was bad.,Yesterday meeting bad.,false,yes,no,The meeting yesterday was bad.,true,yes,yes,
+TOMORROW ME WORK NO,false,I am not working tomorrow. | I don't work tomorrow. | Tomorrow I don't work.,Tomorrow I work no.,false,yes,no,I won't work tomorrow.,false,yes,yes,
+YOU NEED TIME,false,Do you need time? | You need time. | Do you need more time?,You need time.,true,yes,yes,You need some time.,false,yes,yes,
+ME KNOW,false,I know.,I know.,true,yes,yes,I know.,true,yes,yes,
+WE FINISH,false,We are finished. | We finished. | We are done.,We are finished.,true,yes,yes,We finished.,true,yes,yes,
+OK THANK-YOU GOODBYE,false,"OK, thank you, goodbye. | OK, thanks, goodbye.",OK thank you goodbye.,true,yes,yes,"Okay, thank you, goodbye.",true,yes,yes,
+WHEN YOU FINISH,false,When will you finish? | When are you finished? | When do you finish?,When you are finished?,false,yes,no,Finish when you are done.,false,no,yes,question turned into an order
+ME SORRY,false,I'm sorry. | I am sorry.,I am sorry.,true,yes,yes,I apologize.,false,yes,yes,
