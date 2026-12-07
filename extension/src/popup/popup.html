@@ -13,6 +13,10 @@
     <label class="indent"><input type="checkbox" id="burnIn" /> Show my sign captions in my video</label>
     <label class="indent" title="Uses Chrome's on-device Gemini Nano. Nicer sentences, but it can reword what you signed. Only on strong computers."><input type="checkbox" id="useLLM" /> Smarter sentences with Gemini Nano (may reword)</label>
 
+    <label class="row" title="Names are fingerspelled in sign language, which SignBridge cannot read. Sign ME NAME and this name is filled in.">My name
+      <input type="text" id="myName" maxlength="40" placeholder="for the ME NAME sign" />
+    </label>
+
     <label class="row">Speech language
       <select id="sttLanguage">
         <option value="english">English</option>

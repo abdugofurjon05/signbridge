@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   sentenceLanguage: 'English',
   useLLM: false,          // Gemini Nano rewrites sentences: nicer English, but it can change the meaning,
                           // and only strong PCs have it. Off = our rule-based builder (same on every PC).
+  myName: '',             // typed once in the popup; signing ME NAME -> "My name is <myName>."
   useFace: true,          // face landmarks (better accuracy, slower)
 };
 

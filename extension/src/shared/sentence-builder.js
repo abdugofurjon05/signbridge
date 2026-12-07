@@ -45,10 +45,22 @@ const TEMPLATES = [
   [['ME', 'NEED', 'TIME'], 'I need time.'],
   [['WAIT', 'ME', 'THINK'], 'Wait, let me think.'],
 ];
+// Names are fingerspelled in ASL, which our model cannot read. Instead the user types their name
+// once in the popup, and signing ME NAME fills it in. Only used when a name is set.
+const NAME_TEMPLATES = [
+  [['ME', 'NAME'], 'My name is {name}.'],
+  [['HELLO', 'ME', 'NAME'], 'Hello, my name is {name}.'],
+];
+/** trimmed, single spaces, at most 40 characters ('' if not set) */
+export const cleanName = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 const dedup = (g) => g.filter((x, i) => i === 0 || x !== g[i - 1]);
 const sameSeq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-const matchTemplate = (glosses) => TEMPLATES.find(([pat]) => sameSeq(pat, dedup(glosses)));
+const matchTemplate = (glosses, name = '') => {
+  const g = dedup(glosses);
+  const named = name && NAME_TEMPLATES.find(([pat]) => sameSeq(pat, g));
+  return named ? [named[0], named[1].replace('{name}', name)] : TEMPLATES.find(([pat]) => sameSeq(pat, g));
+};
 /** true if the rule-based builder has a fixed sentence for exactly these glosses */
 export const isKnownPhrase = (glosses) => !!matchTemplate(glosses.map((g) => g.toUpperCase()));
 
@@ -59,7 +71,7 @@ const MAX_COMBINATIONS = 729;  // 3 alternatives in 6 signs; longer unsure sente
  * Choose one sign per slot. slots: strings, or {label, alts:[{label,p}]} from candidates.js.
  * @returns {{glosses: string[], unsure: string[][]}} unsure = alternatives the context could not decide
  */
-export function resolveSlots(slots) {
+export function resolveSlots(slots, { name = '' } = {}) {
   const choices = slots.map((s) => (typeof s === 'string' ? [{ label: s, p: 1 }]
     : s.alts?.length ? s.alts : [{ label: s.label, p: 1 }]));
   const best = choices.map((c) => c[0].label);
@@ -70,7 +82,7 @@ export function resolveSlots(slots) {
   let phrases = 0; // how many combinations form a known phrase
   const walk = (i, picked, score) => {
     if (i === choices.length) {
-      const matched = !!matchTemplate(picked);
+      const matched = !!matchTemplate(picked, name);
       if (matched) phrases++;
       const s = score + (matched ? TEMPLATE_BONUS : 0);
       if (s > top.score) top = { score: s, glosses: [...picked], matched };
@@ -85,11 +97,11 @@ export function resolveSlots(slots) {
 }
 
 /** Simple, predictable glosses -> English rules (used when Gemini Nano is not available). */
-export function ruleBasedSentence(glosses) {
+export function ruleBasedSentence(glosses, { name = '' } = {}) {
   if (!glosses.length) return '';
   // drop immediate repeats (the same sign recognised twice)
   const clean = dedup(glosses.map((x) => x.toUpperCase()));
-  const t = matchTemplate(clean);
+  const t = matchTemplate(clean, cleanName(name));
   if (t) return t[1];
   const isQuestion = clean.some((x) => QUESTION.has(x));
   let order = clean;
@@ -114,9 +126,10 @@ export function ruleBasedSentence(glosses) {
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 export class SentenceBuilder {
-  constructor({ language = 'English', useLLM = true } = {}) {
+  constructor({ language = 'English', useLLM = true, myName = '' } = {}) {
     this.language = language;
     this.useLLM = useLLM;
+    this.name = cleanName(myName); // filled in for ME NAME (see NAME_TEMPLATES)
     this.session = null;
   }
 
@@ -147,9 +160,12 @@ export class SentenceBuilder {
    *   glosses = the signs chosen per slot, unsure = alternatives nobody could decide
    */
   async build(slots) {
-    const { glosses, unsure } = resolveSlots(slots);
-    const fallback = { text: ruleBasedSentence(glosses), glosses, unsure, by: 'rules' };
-    if (!this.session || slots.length < 2) return fallback;
+    const opts = { name: this.name };
+    const { glosses, unsure } = resolveSlots(slots, opts);
+    const fallback = { text: ruleBasedSentence(glosses, opts), glosses, unsure, by: 'rules' };
+    // name phrases always come from the rules: Gemini Nano does not know the user's name
+    const namePhrase = this.name && NAME_TEMPLATES.some(([pat]) => sameSeq(pat, dedup(glosses)));
+    if (!this.session || slots.length < 2 || namePhrase) return fallback;
     // known phrase -> its chosen signs; otherwise show Gemini the alternatives (GOOD|THANK-YOU)
     const words = unsure.length
       ? slots.map((s, i) => (isUnsure(s) ? s.alts.map((a) => a.label).join('|') : glosses[i]))

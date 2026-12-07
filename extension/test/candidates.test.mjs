@@ -76,3 +76,14 @@ test('SentenceBuilder without Gemini Nano returns text + unsure', async () => {
   assert.deepEqual(await b.build(['PLEASE', 'REPEAT']),
     { text: 'Please repeat that.', glosses: ['PLEASE', 'REPEAT'], unsure: [], by: 'rules' });
 });
+
+test('ME NAME fills in the name from the popup; without a name nothing changes', async () => {
+  assert.equal(ruleBasedSentence(['ME', 'NAME'], { name: '  Abdurahmon ' }), 'My name is Abdurahmon.');
+  assert.equal(ruleBasedSentence(['HELLO', 'ME', 'NAME'], { name: 'John' }), 'Hello, my name is John.');
+  assert.equal(ruleBasedSentence(['ME', 'NAME']), 'My name.');
+  // the name phrase also helps to settle an unsure sign (NAME vs a look-alike)
+  const b = new SentenceBuilder({ useLLM: false, myName: 'John' });
+  const r = await b.build(['HELLO', 'ME', slot(['WHO', 0.5], ['NAME', 0.4])]);
+  assert.equal(r.text, 'Hello, my name is John.');
+  assert.deepEqual(r.unsure, []);
+});

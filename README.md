@@ -85,6 +85,8 @@ npm run build
 
 The setup page lists the 40 signs the model knows. Sign one word at a time and lower your hands between signs; pause 2 s to finish a sentence.
 Popup option **Smarter sentences with Gemini Nano** is off by default (see the comparison above).
+**Introducing yourself:** names are fingerspelled in ASL, which our model cannot read. Type your name once in the popup
+(**My name**); signing ME NAME then gives "My name is …" (HELLO ME NAME gives "Hello, my name is …"). The name comes from the setting, not from recognition.
 Extension unit tests: `cd extension && npm test`.
 
 ## Reproduce everything (data → experiments → model → extension)

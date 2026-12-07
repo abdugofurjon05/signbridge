@@ -17,6 +17,7 @@ async function load() {
   settings = { ...DEFAULT_SETTINGS, ...stored };
   for (const k of ['speech', 'sign', 'burnIn', 'useLLM']) $(k).checked = !!settings[k];
   $('sttLanguage').value = settings.sttLanguage;
+  $('myName').value = settings.myName || '';
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   $('where').textContent = MEETING_URL.test(tab?.url || '')
     ? 'Meeting tab detected.'
@@ -27,6 +28,7 @@ async function load() {
 async function save() {
   for (const k of ['speech', 'sign', 'burnIn', 'useLLM']) settings[k] = $(k).checked;
   settings.sttLanguage = $('sttLanguage').value;
+  settings.myName = $('myName').value.trim();
   await chrome.storage.local.set({ settings });
 }
 
@@ -62,7 +64,7 @@ $('toggle').addEventListener('click', async () => {
   if (running) { await toBackground({ type: MSG.STOP }); render({ running: false, text: 'Stopped' }); }
   else await start();
 });
-for (const id of ['speech', 'sign', 'burnIn', 'useLLM', 'sttLanguage']) $(id).addEventListener('change', save);
+for (const id of ['speech', 'sign', 'burnIn', 'useLLM', 'sttLanguage', 'myName']) $(id).addEventListener('change', save);
 $('setup').addEventListener('click', (e) => { e.preventDefault(); chrome.tabs.create({ url: chrome.runtime.getURL('setup.html') }); });
 
 chrome.runtime.onMessage.addListener((msg) => {

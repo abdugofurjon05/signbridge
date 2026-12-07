@@ -74,7 +74,7 @@ class SignPipeline {
     this.running = true;
     this.words = [];
     this.lastWordAt = 0;
-    this.sentences = new SentenceBuilder({ language: settings.sentenceLanguage, useLLM: !!settings.useLLM });
+    this.sentences = new SentenceBuilder({ language: settings.sentenceLanguage, useLLM: !!settings.useLLM, myName: settings.myName });
     const mode = await this.sentences.init();
     status(`Sentence builder: ${mode}`, { sentence: mode });
 

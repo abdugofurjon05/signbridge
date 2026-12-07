@@ -72,7 +72,8 @@ async function ensureRecognizer() {
   if (rec) return rec;
   // same choice as in meetings (popup: "Smarter sentences with Gemini Nano")
   const { settings } = await chrome.storage.local.get('settings');
-  sentences = new SentenceBuilder({ useLLM: !!{ ...DEFAULT_SETTINGS, ...settings }.useLLM });
+  const st = { ...DEFAULT_SETTINGS, ...settings };
+  sentences = new SentenceBuilder({ useLLM: !!st.useLLM, myName: st.myName });
   log(`sentence builder: ${await sentences.init()}`);
   const r = new SignRecognizer({
     onPrediction: (p) => {
